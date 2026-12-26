@@ -2,7 +2,7 @@
 # defaults file for ansible-role-manage-upgrades
 #
 # allow reboot vm
-doupgrade: ""
+doupgrade: false
 ################################# dnf_automatic##################################################
 # Install Settings
 #
@@ -188,17 +188,6 @@ unattended_only_on_ac_power: false
 
 # defaults file for ansible-role-update-ubuntu
 ansible_become: true
-
-######################################################################################################################
-#
-#                            dnf Upgarde
-#
-######################################################################################################################
-vars_prompt:
-    name: "confirmation"
-    prompt: "Are you sure you want to Update with reboots? Answer with 'YES'"
-    default: "NO"
-    private: no
 
 ######################################################################################################################
 #

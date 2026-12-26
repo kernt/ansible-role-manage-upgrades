@@ -1,93 +1,119 @@
-Role Name
-=========
+# Manage Upgrades
 
-Manage Upgrades on small company step by step.
+An Ansible role for upgrading packages and configuring unattended upgrades on Debian, Ubuntu, and RedHat-family Linux systems.
 
-Requirements
-------------
+## Supported platforms
 
-Any pre-requisites that may not be covered by Ansible itself or the role should be mentioned here. For instance, if the role uses the EC2 module, it may be a good idea to mention in this section that the boto package is required.
+- Debian
+- Ubuntu
+- RedHat-family systems
+  - dnf on distribution major versions 8 and newer
+  - yum on distribution major versions older than 8
 
-To make a secure upgrade check /var/run/reboot-required on Debian like Os or /usr/bin/needs-restarting on RedHat like OS.
+## Requirements
 
-Role Variables
---------------
+- Ansible 2.9 or newer
+- Privilege escalation when package or system configuration changes are required
+- Network access to configured package repositories
 
-A description of the settable variables for this role should go here, including any variables that are in defaults/main.yml, vars/main.yml, and any variables that can/should be set via parameters to the role. Any variables that are read from other roles and/or the global scope (ie. hostvars, group vars, etc.) should be mentioned here as well.
+Reboots are never implied by a successful package upgrade. Set `doupgrade` explicitly to allow the role to reboot a host after it detects a required reboot.
 
-Dependencies
-------------
+## Role variables
 
-A list of other roles hosted on Galaxy should go here, plus any details in regards to parameters that may need to be set for other roles, or variables that are used from other roles.
+### Upgrade and reboot
 
-Example Playbook
-----------------
+| Variable | Default | Description |
+| --- | --- | --- |
+| `doupgrade` | `false` | Set to `true`, `yes`, `1`, or `YES` to reboot hosts that require it. |
+| `ansible_become` | `true` | Use privilege escalation for package and configuration changes. |
 
-Including an example of how to use your role (for instance, with variables passed in as parameters) is always nice for users too:
+### dnf-automatic
 
-    - hosts: servers
-      any_errors_fatal: true # stop if anything is wrong
-      serial: 1              # one server at a time
-      roles:
-         - { role: ansible-role-manage-upgrades }
-         
-Do tests
------------
-You can tests on localhost in /tests.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `dnf_automatic_manage` | `false` | Enable dnf-automatic configuration and timer management. |
+| `dnf_automatic_template` | `automatic.conf.j2` | dnf-automatic configuration template. |
+| `dnf_automatic_timer` | `dnf-automatic.timer` | Systemd timer unit name. |
+| `dnf_automatic_timer_state` | `started` | Desired timer service state. |
+| `dnf_automatic_timer_enabled` | `true` | Whether the timer is enabled at boot. |
 
-`ansible-playbook -i inventory test.yml`
+### APT unattended upgrades
 
-also is a good solution with [ansible-pull](https://docs.ansible.com/ansible/latest/cli/ansible-pull.html), too.
+| Variable | Default | Description |
+| --- | --- | --- |
+| `unattended_cache_valid_time` | `3600` | Maximum apt cache age in seconds. |
+| `unattended_package_blacklist` | `[]` | Packages excluded from unattended upgrades. |
+| `unattended_only_on_ac_power` | `false` | Install and configure AC-power-only unattended upgrades. |
+| `unattended_mail` | `false` | Address that receives unattended upgrade mail. |
+| `unattended_mail_only_on_error` | `false` | Send mail only when an error occurs. |
+| `unattended_remove_unused_dependencies` | `false` | Remove unused dependencies after unattended upgrades. |
+| `unattended_remove_new_unused_dependencies` | `true` | Remove newly unused dependencies after unattended upgrades. |
+| `unattended_automatic_reboot` | `false` | Enable automatic reboot in the unattended-upgrades configuration. |
+| `unattended_automatic_reboot_time` | `false` | Optional unattended-upgrades reboot time. |
 
+See `defaults/main.yml` for the complete list of unattended-upgrades and dnf-automatic options.
 
-Do Upgrades
------------
+## Example playbook
 
-## Upgrade all the Ubuntu servers.
-ansible ubuntu -m apt -a "upgrade=yes update_cache=yes" -b
+```yaml
+- hosts: servers
+  gather_facts: true
+  any_errors_fatal: true
+  serial: 1
+  vars:
+    doupgrade: false
+  roles:
+    - role: ansible-role-manage-upgrades
+```
 
-## Upgrade all the Debian servers.
-ansible debian -m apt -a "upgrade=yes update_cache=yes" -b
+To allow a reboot only after the role detects that one is required:
 
-## Upgrade all the CentOS servers.
-ansible centos -m yum -a "name=* state=latest" -b
+```yaml
+- hosts: servers
+  gather_facts: true
+  serial: 1
+  vars:
+    doupgrade: true
+  roles:
+    - role: ansible-role-manage-upgrades
+```
 
-## Upgrade all the Fedora servers.
-ansible fedora -m dnf -a "name=* state=latest" -b
+## Behavior
 
-## Reboot all servers
-ansible all -a "reboot" -s
+- Debian/Ubuntu hosts receive unattended-upgrades configuration.
+- Debian-family hosts use `/var/run/reboot-required` to detect reboot requirements.
+- RedHat-family hosts use `/usr/bin/needs-restarting -r` to detect reboot requirements.
+- apt, dnf, and yum package upgrades are selected automatically from gathered OS facts.
+- dnf-automatic is installed and configured only when `dnf_automatic_manage` is enabled.
 
-monitor the progress with wait_for and connection: local
+## Testing
 
-Sources
--------
+Run the syntax check from the test directory:
 
-* [rundum-updaten-mit-ansible](https://www.netways.de/blog/2018/05/04/rundum-updaten-mit-ansible/)
-* [ansible-apt-update-all-packages-on-ubuntu-debian-linux](https://www.cyberciti.biz/faq/ansible-apt-update-all-packages-on-ubuntu-debian-linux/)
-* [ansible-role-unattended-upgrades](https://github.com/jnv/ansible-role-unattended-upgrades)
-* [list-of-ansible-os-family-distributions-facts](https://techviewleo.com/list-of-ansible-os-family-distributions-facts/)
-* [ansible-role-dnf-automatic](http://github.com.https.443.262d333a6b.a.proxy1.ipv6.xiangtan.gov.cn/D4N/ansible-role-dnf-automatic)
-* [ansible-role-dnf-automatic 2](https://github.com/centinel/ansible-role-dnf-automatic)
-* [Ansible dnf module](https://docs.ansible.com/ansible/latest/collections/ansible/builtin/dnf_module.html)
-* [upgrade-reboot-linux-systems-using-ansible](https://techviewleo.com/upgrade-reboot-linux-systems-using-ansible/)
-* [ansible role update ubuntu](Ahttps://github.com/itnok/ansible-role-update-ubuntu)
-* [yum_update_reboot.yml](https://thenathan.net/wp-content/uploads/2020/07/yum_update_reboot.yml_.txt)
-* [ansible-role-upgrade](https://github.com/thorian93/ansible-role-upgrade)
-* [reboot-and-wait-reboot-complete-ansible-playbook](https://www.jeffgeerling.com/blog/2018/reboot-and-wait-reboot-complete-ansible-playbook)
-* [ansible-rolling-reboot](https://github.com/dareko/ansible-rolling-reboot)
-* [ansible-rolling-update-or-deployment](https://danasmera.com/ansible-rolling-update-or-deployment)
-* [Ansible-and-rolling-upgrades](https://gquintana.github.io/2017/07/15/Ansible-and-rolling-upgrades.html)
-* [how-to-find-out-if-my-ubuntudebian-linux-server-needs-a-reboot](https://www.cyberciti.biz/faq/how-to-find-out-if-my-ubuntudebian-linux-server-needs-a-reboot/)
-* [reboot-is-required-on-rhel-or-centos](https://serverfault.com/questions/122178/how-can-i-check-from-the-command-line-if-a-reboot-is-required-on-rhel-or-centos)
-* [how-to-check-if-centos-rhel-needs-a-full-reboot](https://www.cyberciti.biz/faq/how-to-check-if-centos-rhel-needs-a-full-reboot/)
+```bash
+cd tests
+ansible-playbook -i inventory --syntax-check test.yml
+```
 
-License
--------
+Run the localhost role test in check mode:
 
-BSD
+```bash
+cd tests
+ansible-playbook -i 'localhost,' --check \
+  -e 'ansible_connection=local doupgrade=no ansible_become=false' \
+  test.yml
+```
 
-Author Information
-------------------
+Check mode does not make persistent package or configuration changes.
 
-Tobias Kern linux system administrator
+## Dependencies
+
+This role has no external Ansible role dependencies.
+
+## License
+
+BSD-3-Clause
+
+## Author
+
+Tobias Kern, linux system administrator

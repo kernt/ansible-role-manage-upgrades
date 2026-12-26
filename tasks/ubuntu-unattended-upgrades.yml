@@ -7,7 +7,7 @@
   register: update_ubuntu_systemd_run
 
 - name: "Wait for any possibly running unattended upgrade to finish"
-  raw: systemd-run --property="After=apt-daily.service apt-daily-upgrade.service" --wait /bin/true
+  ansible.builtin.raw: systemd-run --property="After=apt-daily.service apt-daily-upgrade.service" --wait /bin/true
   when:
     - update_ubuntu_systemd_run.stat.exists
 

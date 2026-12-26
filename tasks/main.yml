@@ -1,33 +1,37 @@
 ---
-# tasks file for ansible-role-manage-upgrades#
-#
-- name: Includes "{{ ansible_facts['os_family'] == "Debian" }}" unattended-upgrades.yml"
+- name: Run role compatibility checks
+  ansible.builtin.import_tasks: role_checks.yml
+  tags:
+    - always
+
+- name: Configure unattended upgrades on Debian
   ansible.builtin.import_tasks: unattended-upgrades.yml
   tags:
     - unattended
     - debian
   when: ansible_facts['distribution'] == "Debian"
 
-- name: Includes "{{ ansible_facts['os_family'] == "Debian" }}" ubuntu-unattended-upgrades.yml"
+- name: Configure unattended upgrades on Ubuntu
   ansible.builtin.import_tasks: ubuntu-unattended-upgrades.yml
   tags:
-    - unttended
+    - unattended
     - ubuntu
   when: ansible_facts['distribution'] == "Ubuntu"
 
-- name: Includes "{{ ansible_facts['distribution'] == "CentOS" and ansible_facts['distribution_major_version'] == "7" }}" dnf-automatic.yml"
+- name: Configure dnf-automatic
   ansible.builtin.import_tasks: dnf-automatic.yml
-  tags: dnf_automatic
-  when: (ansible_facts['distribution'] == "CentOS" and ansible_facts['distribution_major_version'] <= "7")
+  tags:
+    - dnf_automatic
+  when:
+    - ansible_facts['os_family'] == "RedHat"
+    - dnf_automatic_manage | bool
 
-- name: Includes "{{ ansible_facts['distribution'] == "CentOS" and ansible_facts['distribution_major_version'] == "8" }}" dnf-automatic.yml"
-  ansible.builtin.import_tasks: dnf-automatic.yml
-  tags: dnf_automatic
-  when: (ansible_facts['distribution'] == "CentOS" and ansible_facts['distribution_major_version'] >= "8")
-
-- name: upgrade os 
+- name: Upgrade operating system packages
   ansible.builtin.import_tasks: upgrade.yml
+  tags:
+    - upgrade
 
-- name: Do reboot if set
+- name: Reboot when required and explicitly allowed
   ansible.builtin.import_tasks: reboot.yml
-  #when: doupgrade is True
+  tags:
+    - reboot

@@ -8,7 +8,7 @@
   - name: "doupgrade"
     prompt: "Are you sure you want to Update with reboots? Answer with 'YES'"
     default: "no"
-    private: no
+    private: false
 
   tasks:
   - name: Ansible prompt example.
