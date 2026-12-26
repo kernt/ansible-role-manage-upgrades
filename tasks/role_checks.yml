@@ -1,7 +1,14 @@
 ---
-- name: Fail if this role is executed on a host that runs an unsupported OS
-  ansible.builtin.fail:
-    msg: "Unsupported OS. See this role's README file for a list of supported distributions."
-  when: (ansible_os_family != "RedHat") or
-        ((ansible_distribution == "CentOS" or ansible_distribution == "Red Hat Enterprise Linux")
-          and ansible_distribution_major_version|int <= 7)
+- name: Fail if this role is executed on a host with an unsupported OS family
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] in ['Debian', 'RedHat']
+    fail_msg: "Unsupported OS family '{{ ansible_facts['os_family'] }}'. Supported families are Debian and RedHat."
+    quiet: true
+
+- name: Validate reboot confirmation
+  ansible.builtin.assert:
+    that:
+      - (doupgrade | string | lower) in ['yes', 'true', '1', 'no', 'false', '0', '']
+    fail_msg: "doupgrade must be a boolean or yes/no value."
+    quiet: true

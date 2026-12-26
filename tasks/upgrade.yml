@@ -1,23 +1,22 @@
 ---
-#- name: Check Confirmation
-#  fail: msg="Playbook run confirmation failed"
-#  when: doupgrade  != "yes"
-- name: Includes "{{ ansible_facts['distribution'] == "CentOS" and ansible_facts['distribution_major_version'] == "9" }}" dnf-upgrade.yml"
+- name: Upgrade RedHat-family packages with dnf
   ansible.builtin.import_tasks: dnf-upgrade.yml
-  tags: dnf_upgrade
-  when: (ansible_facts['distribution'] == "CentOS" and ansible_facts['distribution_major_version'] == "9")
+  tags:
+    - dnf_upgrade
+  when:
+    - ansible_facts['os_family'] == 'RedHat'
+    - ansible_facts['distribution_major_version'] | int >= 8
 
-- name: Includes "{{ ansible_facts['distribution'] == "CentOS" and ansible_facts['distribution_major_version'] == "8" }}" dnf-upgrade.yml"
-  ansible.builtin.import_tasks: dnf-upgrade.yml
-  tags: dnf_upgrade
-  when: (ansible_facts['distribution'] == "CentOS" and ansible_facts['distribution_major_version'] == "8")
-
-- name: Includes "{{ ansible_facts['distribution'] == "CentOS" and ansible_facts['distribution_major_version'] == "8" }}" yum-upgrade.yml"
+- name: Upgrade RedHat-family packages with yum
   ansible.builtin.import_tasks: yum-upgrade.yml
-  tags: yum_upgrade
-  when: ansible_facts['os_family'] == 'RedHat' and ansible_facts ['distribution_major_version'] <= '7'
+  tags:
+    - yum_upgrade
+  when:
+    - ansible_facts['os_family'] == 'RedHat'
+    - ansible_facts['distribution_major_version'] | int < 8
 
-- name: Includes "{{ ansible_facts['distribution'] == "Debian" apt-upgrade.yml"
+- name: Upgrade Debian-family packages
   ansible.builtin.import_tasks: apt-upgrade.yml
-  tags: apt_upgrade
+  tags:
+    - apt_upgrade
   when: ansible_facts['os_family'] == 'Debian'

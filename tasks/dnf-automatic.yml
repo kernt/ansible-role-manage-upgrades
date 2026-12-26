@@ -1,25 +1,20 @@
 ---
-- block:
-    # Check for problems that could cause this role to fail
-    - ansible.builtin.include_tasks: role_checks.yml
+- name: Install dnf-automatic
+  ansible.builtin.dnf:
+    name: dnf-automatic
+    state: present
 
-    - name: Install dnf-automatic
-      ansible.builtin.dnf:
-        name: dnf-automatic
-        state: present
+- name: Create dnf-automatic configuration file
+  ansible.builtin.template:
+    src: "{{ dnf_automatic_template }}"
+    dest: /etc/dnf/automatic.conf
+    owner: root
+    group: root
+    mode: "0644"
 
-    - name: Create dnf-automatic configuration file
-      ansible.builtin.include_vars:
-        src: automatic.conf.j2
-        dest: /etc/dnf/automatic.conf
-        owner: root
-        group: root
-        mode: 0644
-
-    - name: Ensure dnf-automatic systemd timer is in the desired state
-      ansible.builtin.systemd:
-        name: "{{ dnf_automatic_timer }}"
-        state: "{{ dnf_automatic_timer_state }}"
-        enabled: "{{ dnf_automatic_timer_enabled }}"
-      when: dnf_automatic_manage | bool
+- name: Ensure dnf-automatic systemd timer is in the desired state
+  ansible.builtin.systemd:
+    name: "{{ dnf_automatic_timer }}"
+    state: "{{ dnf_automatic_timer_state }}"
+    enabled: "{{ dnf_automatic_timer_enabled }}"
 

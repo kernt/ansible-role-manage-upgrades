@@ -1,4 +1,6 @@
 ---
-- name: Yum update the system
+- name: Upgrade all yum packages
   ansible.builtin.yum:
     name: "*"
+    state: latest
+    update_cache: true

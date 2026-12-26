@@ -2,9 +2,9 @@
 - name: add distribution-specific variables
   ansible.builtin.include_vars: "{{ ansible_distribution }}.yml"
 
-- name: install apt powermgmt-base
+- name: install apt power management base
   ansible.builtin.apt:
-    pkg:
+    name: powermgmt-base
     state: present
     cache_valid_time: "{{ unattended_cache_valid_time }}"
     update_cache: yes
@@ -27,7 +27,7 @@
     dest: /etc/apt/apt.conf.d/20auto-upgrades
     owner: root
     group: root
-    mode: 0644
+    mode: "0644"
 
 - name: create unattended-upgrades configuration
   ansible.builtin.template:
@@ -35,5 +35,5 @@
     dest: /etc/apt/apt.conf.d/50unattended-upgrades
     owner: root
     group: root
-    mode: 0644
+    mode: "0644"
 
